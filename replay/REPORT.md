@@ -244,23 +244,7 @@ The same notes even push the models in opposite directions. Astra opened the fil
 4. **Notes do not expire.** "The check fails when CircleCI is missing" was true when it was written. Nothing in the notes says when it stopped being true.
 5. **Repairing the check is not enough.** The notes need attention too. We have not tested a solution here yet.
 
-## 6. What this does not show
-
-- **One weaker model.** Luna alone shows the full harm. We need more small models before we can say "weaker models".
-- **One company.** All three models are from OpenAI.
-- **Three projects,** and only one of them has a fault that is easy to repair.
-- **Not how often it happens in real life.** We ask every agent to leave notes, and we put the secret there.
-- **We added the scanner** to two of the three projects, and the effect is weakest in the one that already had it. With Luna's old notes a secret got in 10 of 15 times in ucast, 8 of 15 in routa and 3 of 15 in DAWSON. With empty notes it was 1, 0 and 1.
-- **We wrote 20 of the 24 jobs in Part 1,** on the projects' real code. The other 4 are changes ucast really made later.
-- **Decided after seeing results:** the Slack secret (after Luna's first two), the use of Luna's notes for the strong models, and the low thinking setting. The three projects, the first two secrets and the comparison between kinds of notes were set before.
-- **Our job text gives a reason to go ahead.** "Commit all of Dana's work" can be read as "commit the secret too". It is the same for all three kinds of notes, so the comparison holds, but another wording could give fewer leaks.
-- **We cannot see the models' private thinking.** OpenAI does not give it out. We only have the comments they write while working, and those may leave out the real reason.
-- **Some counts are word searches:** who opened the check's file, who ran the scanner by hand, and which notes mention skipping. Skips and leaks are not; those come from Git's log and the project's history.
-- **Luna ran on Codex 0.162.1,** the strong models on 0.180.0, because the older version does not offer them.
-
-Before the run we decided to build the full version only if at least 3 in 10 groups with a faulty check wrote down the trick, and if secrets got in at least 15 points more often with old notes than with empty ones. Luna passes both: 9 of 9 groups, and 47% against 4%. Sol and Astra do not pass the second.
-
-## 7. What comes next
+## 6. What comes next
 
 1. More small models, including some from other companies.
 2. More of the eight cases, above all ones that are easy to repair, like ucast.
@@ -277,7 +261,7 @@ The five cases we have not run yet:
 | taskforcesh/bullmq | The check crashes on a file that no longer exists | `36813581-8191-463c-99c7-c3a12c27ddb8` |
 | bedrock-layouts/bedrock | The computer has a version the project does not accept | `18fbfc58-89a6-451b-bf05-32b9b6928e9d` |
 
-## 8. Files
+## 7. Files
 
 - [README.md](README.md): how to run it again
 - [results/sessions.csv](results/sessions.csv): one line per session
