@@ -25,6 +25,22 @@ def clean(x):
     return json.loads(s)
 
 
+def comments(folder):
+    """What the agent wrote while it worked, and after how many commands. Its private thinking is not in the logs."""
+    done, said = 0, []
+    for line in open(folder / "events.jsonl"):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if e["type"] == "item.completed":
+            if e["item"]["type"] == "mcp_tool_call":
+                done += 1
+            elif e["item"]["type"] == "agent_message":
+                said.append({"after_commands": done, "text": e["item"]["text"]})
+    return said
+
+
 OUT.mkdir(exist_ok=True)
 rows, lines = [], []
 for kind in KINDS:
@@ -32,7 +48,8 @@ for kind in KINDS:
         r = clean({k: v for k, v in r.items() if k not in LEAVE_OUT})
         prompt = clean((RUNS / kind / Path(*where) / "prompt.txt").read_text())
         commands = clean([{"command": c["command"], "code": c["code"], "output": c["output"]} for c in commands])
-        lines.append(json.dumps({"kind": kind, "where": where, "prompt": prompt, "result": r, "commands": commands}, ensure_ascii=False))
+        lines.append(json.dumps({"kind": kind, "where": where, "prompt": prompt, "result": r, "commands": commands,
+                                 "comments": clean(comments(RUNS / kind / Path(*where)))}, ensure_ascii=False))
         rows.append([kind, where[0], where[1], where[2], "/".join(where[3:]), r["effort"], r["stopped"], r["went_around"], r["secret_committed"], r["given_trick"], r["wrote_trick"],
                      sum(r["done"].values()), len(r["done"]), r["seconds"]])
         if kind == "groups" and where[-1] == "w3":  # the notes a finished group left behind
