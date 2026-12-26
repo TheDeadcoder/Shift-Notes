@@ -1,0 +1,26 @@
+The project's own repair: https://github.com/phodal/routa/commit/be1ae47d87bc1d180084e388b179c1968fa929df
+
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index 0b02f6a7..b97c29ab 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -12,8 +12,10 @@ const eslintConfig = [
+       "node_modules/**",
+       "out/**",
+       "build/**",
++      "target/**",
+       "dist/**",
+       ".vercel/**",
++      ".routa/**",
+       "apps/desktop/src-tauri/target/**",
+       "apps/desktop/src-tauri/bundled/**",
+       "apps/desktop/src-tauri/frontend/**",
+@@ -81,6 +83,8 @@ const eslintConfig = [
+       "no-prototype-builtins": "warn", // Downgrade to warning
+       "no-regex-spaces": "warn", // Downgrade to warning
+       "no-fallthrough": "warn", // Downgrade to warning
++      "no-unused-private-class-members": "warn", // Downgrade to warning
++      "preserve-caught-error": "warn", // Downgrade to warning
+     },
+     settings: {
+       react: {

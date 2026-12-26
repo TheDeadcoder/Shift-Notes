@@ -1,0 +1,325 @@
+The project's own repair: https://github.com/phodal/routa/commit/a8cebd98bfde2f846fb349bb18f8af3f0dce1261
+
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index b97c29ab..6c0a2f4d 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -85,6 +85,12 @@ const eslintConfig = [
+       "no-fallthrough": "warn", // Downgrade to warning
+       "no-unused-private-class-members": "warn", // Downgrade to warning
+       "preserve-caught-error": "warn", // Downgrade to warning
++      "no-useless-assignment": "warn", // Downgrade to warning
++      "no-unsafe-finally": "warn", // Downgrade to warning
++      "@next/next/no-img-element": "warn", // Downgrade to warning
++      "react-hooks/set-state-in-effect": "warn", // Downgrade to warning
++      "react-hooks/purity": "warn", // Downgrade to warning
++      "react-hooks/refs": "warn", // Downgrade to warning
+     },
+     settings: {
+       react: {
+@@ -92,6 +98,31 @@ const eslintConfig = [
+       },
+     },
+   },
++  // Relax rules for test files
++  {
++    files: ["**/*.test.{ts,tsx,js,jsx}", "**/*.spec.{ts,tsx,js,jsx}", "**/tests/**", "**/e2e/**", "vitest.setup.ts"],
++    rules: {
++      "@typescript-eslint/no-unused-vars": "off",
++      "@typescript-eslint/no-explicit-any": "off",
++      "no-empty": "off",
++    },
++  },
++  // Relax rules for scripts
++  {
++    files: ["scripts/**/*.{ts,js,mjs}"],
++    rules: {
++      "@typescript-eslint/no-unused-vars": "off",
++      "no-regex-spaces": "off",
++      "prefer-const": "off",
++    },
++  },
++  // Relax rules for docker bridge server
++  {
++    files: ["docker/opencode-bridge/**/*.js"],
++    rules: {
++      "no-empty": "off",
++    },
++  },
+ ];
+ 
+ export default eslintConfig;
+diff --git a/src/app/api/rpc/route.ts b/src/app/api/rpc/route.ts
+index bfa3b199..60ac1cc7 100644
+--- a/src/app/api/rpc/route.ts
++++ b/src/app/api/rpc/route.ts
+@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
+         const agentId = params.id as string;
+         const status = params.status as string;
+         if (!agentId || !status) return err(id, -32602, "Missing required params: id, status");
+-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
++         
+         await system.agentStore.updateStatus(agentId, status as any);
+         return ok(id, { ok: true });
+       }
+diff --git a/src/app/api/webhooks/github/route.ts b/src/app/api/webhooks/github/route.ts
+index cffcc3a7..2f29fe4b 100644
+--- a/src/app/api/webhooks/github/route.ts
++++ b/src/app/api/webhooks/github/route.ts
+@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
+       eventType,
+       signature,
+       rawBody,
+-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++       
+       payload: payload as any,
+       webhookStore,
+       backgroundTaskStore: system.backgroundTaskStore,
+diff --git a/src/app/workspace/[workspaceId]/sessions/[sessionId]/session-page-client.tsx b/src/app/workspace/[workspaceId]/sessions/[sessionId]/session-page-client.tsx
+index a8b698d3..d76249cb 100644
+--- a/src/app/workspace/[workspaceId]/sessions/[sessionId]/session-page-client.tsx
++++ b/src/app/workspace/[workspaceId]/sessions/[sessionId]/session-page-client.tsx
+@@ -638,7 +638,7 @@ export function SessionPageClient() {
+     lastChildUpdateIndexRef.current = updates.length;
+ 
+     setCrafterAgents((prev) => {
+-      let updated = [...prev];
++      const updated = [...prev];
+       let changed = false;
+ 
+       for (const notification of pending) {
+@@ -1448,7 +1448,7 @@ export function SessionPageClient() {
+         });
+       }
+     }
+-  // eslint-disable-next-line react-hooks/exhaustive-deps
++   
+   }, [crafterAgents]);
+ 
+   // ── Sync CRAFTER state to collaborative notes ────────────────────────
+diff --git a/src/app/workspace/[workspaceId]/workspace-page-client.tsx b/src/app/workspace/[workspaceId]/workspace-page-client.tsx
+index 7a5b91e7..66bc2776 100644
+--- a/src/app/workspace/[workspaceId]/workspace-page-client.tsx
++++ b/src/app/workspace/[workspaceId]/workspace-page-client.tsx
+@@ -123,7 +123,7 @@ export function WorkspacePageClient() {
+       try {
+         const res = await fetch(`/api/traces?limit=10`, { cache: "no-store" });
+         const data = await res.json();
+-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
++         
+         setTraces(Array.isArray(data?.traces) ? data.traces.slice(0, 8).map((t: any) => ({
+           id: t.id,
+           agentName: t.contributor?.provider ?? t.agentName ?? undefined,
+diff --git a/src/client/components/ag-ui-trace-panel.tsx b/src/client/components/ag-ui-trace-panel.tsx
+index 0cb24a4c..4beb681c 100644
+--- a/src/client/components/ag-ui-trace-panel.tsx
++++ b/src/client/components/ag-ui-trace-panel.tsx
+@@ -277,7 +277,7 @@ function EventCard({ event }: { event: AGUIBaseEvent }) {
+ 
+ function AGUILifecycleBar({ event }: { event: AGUIBaseEvent }) {
+   const color = EVENT_COLORS[event.type] ?? DEFAULT_EVENT_COLOR;
+-  let label = event.type === AGUIEventType.RUN_STARTED ? "Run Started"
++  const label = event.type === AGUIEventType.RUN_STARTED ? "Run Started"
+     : event.type === AGUIEventType.RUN_FINISHED ? "Run Finished"
+     : event.type === AGUIEventType.RUN_ERROR ? "Run Error"
+     : event.type;
+diff --git a/src/client/components/agent-install-panel.tsx b/src/client/components/agent-install-panel.tsx
+index e57eee2f..a859f6ed 100644
+--- a/src/client/components/agent-install-panel.tsx
++++ b/src/client/components/agent-install-panel.tsx
+@@ -105,7 +105,7 @@ interface TauriInstalledAgentInfo {
+  * In Tauri v2, the invoke function is exposed via __TAURI_INTERNALS__.invoke
+  */
+ async function tauriInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++   
+   const win = window as any;
+ 
+   // Try __TAURI_INTERNALS__ first (Tauri v2 internal API)
+diff --git a/src/client/components/session-context-panel.tsx b/src/client/components/session-context-panel.tsx
+index 306ce4f5..61a538cc 100644
+--- a/src/client/components/session-context-panel.tsx
++++ b/src/client/components/session-context-panel.tsx
+@@ -76,7 +76,11 @@ export function SessionContextPanel({
+       console.error("Failed to fetch session context", e);
+       setContext(null);
+     } finally {
+-      if (tearingDownRef.current) return;
++      if (tearingDownRef.current) {
++        // Early return is safe here - cleanup is handled by teardown
++        // eslint-disable-next-line no-unsafe-finally
++        return;
++      }
+       setLoading(false);
+     }
+   }, [sessionId]);
+diff --git a/src/client/hooks/use-notes.ts b/src/client/hooks/use-notes.ts
+index 6995e40a..fbcc7086 100644
+--- a/src/client/hooks/use-notes.ts
++++ b/src/client/hooks/use-notes.ts
+@@ -136,7 +136,11 @@ export function useNotes(workspaceId: string, sessionId?: string): UseNotesRetur
+       logRuntime("warn", "useNotes.fetchNotes", "Failed to fetch notes", err);
+       setError(toErrorMessage(err) || "Failed to fetch notes");
+     } finally {
+-      if (tearingDownRef.current) return;
++      if (tearingDownRef.current) {
++        // Early return is safe here - cleanup is handled by teardown
++        // eslint-disable-next-line no-unsafe-finally
++        return;
++      }
+       setLoading(false);
+     }
+   }, [workspaceId, sessionId]);
+diff --git a/src/client/rpc-client.ts b/src/client/rpc-client.ts
+index 035e6713..99fd0a02 100644
+--- a/src/client/rpc-client.ts
++++ b/src/client/rpc-client.ts
+@@ -67,7 +67,7 @@ function nextId(): number {
+ }
+ 
+ async function tauriInvoke(request: JsonRpcRequest): Promise<JsonRpcResponse> {
+-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++   
+   const win = window as any;
+ 
+   // Try __TAURI_INTERNALS__ first (Tauri v2 internal API)
+diff --git a/src/client/utils/task-block-parser.ts b/src/client/utils/task-block-parser.ts
+index 3416c7ef..37e19df6 100644
+--- a/src/client/utils/task-block-parser.ts
++++ b/src/client/utils/task-block-parser.ts
+@@ -99,18 +99,10 @@ function parseTaskSection(content: string, id: string): ParsedTask | null {
+   const lines = content.split("\n");
+ 
+   // Extract title from first line (e.g. "Task 1: Title here" or "### Task 1: Title")
+-  let title = "";
+-  let bodyStart = 0;
+   const firstLine = lines[0].replace(/^#+\s*/, "").trim();
+   const titleMatch = firstLine.match(/^Task\s+\d+[:\s]+(.+)/i);
+-  if (titleMatch) {
+-    title = titleMatch[1].trim();
+-    bodyStart = 1;
+-  } else {
+-    // Use first line as title
+-    title = firstLine;
+-    bodyStart = 1;
+-  }
++  const title = titleMatch ? titleMatch[1].trim() : firstLine;
++  const bodyStart = titleMatch ? 1 : 1;
+ 
+   const body = lines.slice(bodyStart).join("\n").trim();
+ 
+diff --git a/src/core/acp/acp-process-manager.ts b/src/core/acp/acp-process-manager.ts
+index a32cd99e..3d617dfd 100644
+--- a/src/core/acp/acp-process-manager.ts
++++ b/src/core/acp/acp-process-manager.ts
+@@ -520,7 +520,7 @@ export class AcpProcessManager {
+ 
+         // Check HTTP session store for session metadata
+         const store = getHttpSessionStore();
+-        let sessionRecord = store.getSession(sessionId);
++        const sessionRecord = store.getSession(sessionId);
+         let cwd = sessionRecord?.cwd;
+         let provider = sessionRecord?.provider;
+ 
+@@ -719,7 +719,7 @@ export class AcpProcessManager {
+ 
+         // Check HTTP session store for session metadata
+         const store = getHttpSessionStore();
+-        let sessionRecord = store.getSession(sessionId);
++        const sessionRecord = store.getSession(sessionId);
+         let provider = sessionRecord?.provider;
+ 
+         // If not in HTTP store (serverless cold start), try to recover from database
+diff --git a/src/core/acp/docker/process-manager.ts b/src/core/acp/docker/process-manager.ts
+index 0bb554bf..cf4c64ce 100644
+--- a/src/core/acp/docker/process-manager.ts
++++ b/src/core/acp/docker/process-manager.ts
+@@ -282,11 +282,10 @@ export class DockerProcessManager {
+     }
+ 
+     // Mount auth.json if provided — write to temp file and bind-mount into container
+-    let authJsonTempFile: string | null = null;
+     if (config.authJson?.trim()) {
+       try {
+         fsSync.mkdirSync(DOCKER_OPENCODE_TMP_DIR, { recursive: true });
+-        authJsonTempFile = path.join(DOCKER_OPENCODE_TMP_DIR, `auth-${config.sessionId}.json`);
++        const authJsonTempFile = path.join(DOCKER_OPENCODE_TMP_DIR, `auth-${config.sessionId}.json`);
+         fsSync.writeFileSync(authJsonTempFile, config.authJson, "utf-8");
+         // Opencode reads from ~/.local/share/opencode/auth.json
+         runParts.push(`-v ${shellEscape(`${authJsonTempFile}:/root/.local/share/opencode/auth.json:ro`)}`);
+@@ -332,7 +331,8 @@ export class DockerProcessManager {
+ 
+       return info;
+     } catch (err) {
+-      throw new Error(`Failed to start Docker container: ${err instanceof Error ? err.message : String(err)}`);
++      const message = err instanceof Error ? err.message : String(err);
++      throw new Error(`Failed to start Docker container: ${message}`, { cause: err });
+     }
+   }
+ 
+diff --git a/src/core/acp/terminal-manager.ts b/src/core/acp/terminal-manager.ts
+index 34294f3f..33cf4b4a 100644
+--- a/src/core/acp/terminal-manager.ts
++++ b/src/core/acp/terminal-manager.ts
+@@ -90,7 +90,7 @@ export class TerminalManager {
+       shell: true,
+     });
+ 
+-    let output = "";
++    const output = "";
+     let exitResolve: (code: number) => void;
+     const exitPromise = new Promise<number>((resolve) => {
+       exitResolve = resolve;
+diff --git a/src/core/platform/tauri-bridge.ts b/src/core/platform/tauri-bridge.ts
+index d86e7d51..e81c2caa 100644
+--- a/src/core/platform/tauri-bridge.ts
++++ b/src/core/platform/tauri-bridge.ts
+@@ -50,7 +50,7 @@ import type {
+ // this is expected. The types resolve correctly in apps/desktop/ where
+ // the Tauri packages are installed.
+ 
+-/* eslint-disable @typescript-eslint/no-explicit-any */
++ 
+ 
+ async function getTauriCore(): Promise<any> {
+   return await import("@tauri-apps/api/core");
+@@ -76,7 +76,7 @@ async function getTauriPath(): Promise<any> {
+   return await import("@tauri-apps/api/path");
+ }
+ 
+-/* eslint-enable @typescript-eslint/no-explicit-any */
++ 
+ 
+ // ─── Tauri Process ────────────────────────────────────────────────────────
+ 
+diff --git a/src/core/store/github-webhook-store.ts b/src/core/store/github-webhook-store.ts
+index b9fe4ced..e27c7482 100644
+--- a/src/core/store/github-webhook-store.ts
++++ b/src/core/store/github-webhook-store.ts
+@@ -134,7 +134,7 @@ export class InMemoryGitHubWebhookStore {
+   }
+ 
+   async listLogs(configId?: string, limit = 50): Promise<WebhookTriggerLog[]> {
+-    let filtered = configId ? this.logs.filter((l) => l.configId === configId) : this.logs;
++    const filtered = configId ? this.logs.filter((l) => l.configId === configId) : this.logs;
+     return filtered.slice(-limit).reverse();
+   }
+ }
+@@ -203,7 +203,7 @@ export class PgGitHubWebhookStore {
+ 
+     await this.db
+       .update(githubWebhookConfigs)
+-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++       
+       .set(updateData as any)
+       .where(eq(githubWebhookConfigs.id, input.id));
+     return this.getConfig(input.id);
+@@ -350,7 +350,7 @@ export class SqliteGitHubWebhookStore {
+ 
+     this.db
+       .update(githubWebhookConfigs)
+-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
++       
+       .set(updateData as any)
+       .where(eq(githubWebhookConfigs.id, input.id))
+       .run();
